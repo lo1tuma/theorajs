@@ -37,6 +37,7 @@ export function createByteStream(): ByteStream {
         setData(buffer: ArrayBuffer): void {
             data = new DataView(buffer);
             bytes = new Uint8Array(buffer);
+            position = 0;
         },
         next8,
         next16(littleEndian: boolean): number {

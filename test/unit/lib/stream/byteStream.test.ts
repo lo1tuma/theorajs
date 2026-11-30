@@ -158,3 +158,11 @@ test('a truncated integer read does not consume bytes', function (t) {
     }, { instanceOf: RangeError });
     t.is(stream.next8(), 42);
 });
+
+test('replacing input resets the read position', function (t) {
+    const stream = createByteStream();
+    stream.setData(Uint8Array.of(1, 2).buffer);
+    stream.skip(2);
+    stream.setData(Uint8Array.of(42).buffer);
+    t.is(stream.next8(), 42);
+});
