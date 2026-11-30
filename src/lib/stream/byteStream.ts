@@ -2,6 +2,7 @@ import { combineBits, shiftSignedLeft } from './integer-arithmetic.ts';
 
 const SHORT_BYTES = 2;
 const INTEGER_BYTES = 4;
+const INTEGER24_BYTES = 3;
 const GRANULE_BYTES = 8;
 const BYTE_BITS = 8;
 const SHORT_BITS = 16;
@@ -27,6 +28,12 @@ export function createByteStream(): ByteStream {
     let data = new DataView(new ArrayBuffer(0));
     let bytes = new Uint8Array(0);
 
+    function requireBytes(length: number): void {
+        if (!Number.isSafeInteger(length) || length < 0 || length > bytes.length - position) {
+            throw new RangeError('Byte stream read is outside the input.');
+        }
+    }
+
     function next8(): number {
         const value = data.getUint8(position);
         position += 1;
@@ -46,6 +53,7 @@ export function createByteStream(): ByteStream {
             return value;
         },
         next24(littleEndian: boolean): number {
+            requireBytes(INTEGER24_BYTES);
             const first = next8();
             const second = next8();
             const third = next8();
@@ -71,11 +79,15 @@ export function createByteStream(): ByteStream {
             return { lowBits, highBits };
         },
         nextArray(length: number): Uint8Array<ArrayBuffer> {
+            requireBytes(length);
             const result = bytes.subarray(position, position + length);
             position += length;
             return result;
         },
         skip(length: number): void {
+            if (!Number.isSafeInteger(length) || length < -position || length > bytes.length - position) {
+                throw new RangeError('Byte stream skip is outside the input.');
+            }
             position += length;
         }
     };
