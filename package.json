@@ -26,6 +26,7 @@
         "@types/pngjs": "3.3.2",
         "ava": "8.3.0",
         "eslint": "10.14.0",
+        "fast-check": "4.11.0",
         "pixelmatch": "4.0.2",
         "playwright": "1.65.0",
         "pngjs": "3.4.0",
