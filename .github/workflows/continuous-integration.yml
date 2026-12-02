@@ -36,16 +36,32 @@ jobs:
               run: npm ci
             - name: Verify LFS fixtures
               run: npm run verify:lfs
+            - name: Byte stream mutation gate
+              run: npm run test:mutation
             - name: Correctness checks
               run: npm test
             - name: Development artifacts
               run: npm run test:artifacts
+            - name: Coverage gates
+              run: npm run test:coverage
             - name: Retain failure diagnostics
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: node-failure
                   path: build/test-output/integration/*.png
+                  retention-days: 7
+                  if-no-files-found: ignore
+
+            - name: Retain quality reports
+              if: always()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: node-quality
+                  path: |
+                      target/mutation/byte-stream.json
+                      target/coverage/runtime/coverage-summary.json
+                      target/coverage/runtime/lcov.info
                   retention-days: 7
                   if-no-files-found: ignore
 
