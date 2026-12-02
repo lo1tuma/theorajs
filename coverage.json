@@ -1,0 +1,9 @@
+{
+    "all": true,
+    "src": ["src"],
+    "include": ["src/**/*.ts", "build/src/**/*.js"],
+    "exclude-after-remap": true,
+    "reporter": ["text", "json-summary", "lcov"],
+    "reports-dir": "target/coverage/runtime",
+    "temp-directory": "target/coverage/raw"
+}

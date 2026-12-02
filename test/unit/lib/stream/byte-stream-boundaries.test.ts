@@ -112,7 +112,7 @@ for (
         stream.setData(Uint8Array.of(42, 43).buffer);
         t.throws(function () {
             return stream.nextArray(length);
-        }, { instanceOf: RangeError });
+        }, { instanceOf: RangeError, message: 'Byte stream read is outside the input.' });
         t.is(stream.next8(), 42);
     });
 }
@@ -136,7 +136,7 @@ for (
         stream.skip(1);
         t.throws(function () {
             stream.skip(distance);
-        }, { instanceOf: RangeError });
+        }, { instanceOf: RangeError, message: 'Byte stream skip is outside the input.' });
         t.is(stream.next8(), 42);
     });
 }
@@ -163,4 +163,19 @@ test('returns an exact borrowed view of the requested range', function (t) {
     t.is(view.byteOffset, 1);
     t.deepEqual(view, new Uint8Array([ 99 ]));
     t.is(stream.next8(), 43);
+});
+
+test('a new stream has an empty input and a valid zero cursor', function (t) {
+    const stream = createByteStream();
+    t.throws(function () {
+        return stream.next8();
+    }, { instanceOf: RangeError });
+    t.throws(function () {
+        return stream.nextArray(1);
+    }, { instanceOf: RangeError, message: 'Byte stream read is outside the input.' });
+    t.throws(function () {
+        stream.skip(1);
+    }, { instanceOf: RangeError, message: 'Byte stream skip is outside the input.' });
+    stream.skip(0);
+    t.deepEqual(stream.nextArray(0), new Uint8Array(0));
 });
