@@ -166,3 +166,13 @@ test('replacing input resets the read position', function (t) {
     stream.setData(Uint8Array.of(42).buffer);
     t.is(stream.next8(), 42);
 });
+
+for (const littleEndian of [ false, true ]) {
+    test(`advances consecutive 16-bit reads with littleEndian=${littleEndian}`, function (t) {
+        const stream = createByteStream();
+        stream.setData(Uint8Array.of(1, 2, 3, 4, 42).buffer);
+        t.is(stream.next16(littleEndian), littleEndian ? 513 : 258);
+        t.is(stream.next16(littleEndian), littleEndian ? 1027 : 772);
+        t.is(stream.next8(), 42);
+    });
+}

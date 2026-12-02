@@ -1,0 +1,16 @@
+{
+    "mutate": ["build/src/lib/stream/byteStream.js"],
+    "testRunner": "command",
+    "commandRunner": {
+        "command": "node node_modules/.bin/ava build/test/unit/lib/stream/byteStream.test.js build/test/unit/lib/stream/byte-stream-boundaries.test.js build/test/unit/lib/stream/byte-stream-properties.test.js build/test/unit/lib/ogg/page-truncation.test.js --timeout=10s"
+    },
+    "coverageAnalysis": "off",
+    "disableTypeChecks": false,
+    "inPlace": true,
+    "concurrency": 2,
+    "timeoutMS": 10000,
+    "tempDirName": "target/stryker-byte-stream",
+    "thresholds": { "high": 100, "low": 100, "break": 100 },
+    "reporters": ["clear-text", "json"],
+    "jsonReporter": { "fileName": "target/mutation/byte-stream.json" }
+}
