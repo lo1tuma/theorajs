@@ -56,45 +56,57 @@ function complete(): void {
 }
 
 function createWorkerSession(): (command: DecoderCommand) => void {
-    let running = false;
+    let timer: number | null = null;
     let renderer: RGBRenderer | null = null;
-    const invoker = createFireAndForgetInvoker({ reportError: reportFailure });
+    function pause(): void {
+        if (timer !== null) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+    const invoker = createFireAndForgetInvoker({
+        reportError(error): void {
+            pause();
+            reportFailure(error);
+        }
+    });
+    function deliverFrame(active: RGBRenderer): void {
+        const frame = active.nextRGBFrame();
+        if (frame === false) {
+            pause();
+            complete();
+        } else {
+            sendFrame(frame);
+        }
+    }
 
     function decode(): void {
         const active = renderer;
         if (active === null) {
             throw new Error('Decoder is not initialized.');
         }
-        running = true;
-        const interval = setInterval(function () {
-            if (!running) {
-                clearInterval(interval);
-            }
-            const frame = active.nextRGBFrame();
-            if (frame === false) {
-                clearInterval(interval);
-                complete();
-            } else {
-                sendFrame(frame);
-            }
-        }, 1);
+        if (timer === null) {
+            timer = setInterval(function () {
+                invoker.fireAndForget(async function () {
+                    deliverFrame(active);
+                });
+            }, 1);
+        }
     }
 
     return function (command: DecoderCommand): void {
-        match(command)
-            .with({ command: 'init' }, function ({ url }) {
-                invoker.fireAndForget(async function () {
+        invoker.fireAndForget(async function () {
+            return match(command)
+                .with({ command: 'init' }, async function ({ url }) {
                     renderer = await initialize(url);
-                });
-            })
-            .with({ command: 'decode' }, decode)
-            .with({ command: 'pause' }, function () {
-                running = false;
-            })
-            .with({ command: 'unknown' }, function () {
-                reportFailure(new Error('Unknown command'));
-            })
-            .exhaustive();
+                })
+                .with({ command: 'decode' }, decode)
+                .with({ command: 'pause' }, pause)
+                .with({ command: 'unknown' }, function () {
+                    throw new Error('Unknown command');
+                })
+                .exhaustive();
+        });
     };
 }
 
