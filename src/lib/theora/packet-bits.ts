@@ -6,7 +6,6 @@ const BYTE_BITS = 8;
 const LOOKAHEAD_BITS = 16;
 const LOOKAHEAD_BYTES = 2;
 const LOOKAHEAD_MASK = 0xFF_FF;
-const THREE_BYTE_BITS = 24;
 const INTEGER_BITS = 32;
 
 type Lookahead = { readonly value: number; readonly consumed: number; readonly exhausted: boolean; };
@@ -17,6 +16,10 @@ export type Bitstream = {
 };
 
 function readLookahead(packet: Packet, offset: number): Lookahead {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > packet.getLength()) {
+        throw new TheoraError('Bitstream offset is outside the packet.', {});
+    }
+    packet.seek(offset);
     const remaining = packet.getLength() - offset;
     if (remaining >= LOOKAHEAD_BYTES) {
         return { value: packet.next16(), consumed: 0, exhausted: false };
@@ -27,10 +30,10 @@ function readLookahead(packet: Packet, offset: number): Lookahead {
 }
 
 export function createBitstream(packet: Packet, offset: number): Bitstream {
-    packet.seek(offset);
     const initial = readLookahead(packet, offset);
     let lookup = initial.value;
     let { consumed, exhausted } = initial;
+    let remainingBits = (packet.getLength() - offset) * BYTE_BITS;
 
     function refill(count: number): void {
         const boundary = BYTE_BITS - consumed;
@@ -59,41 +62,33 @@ export function createBitstream(packet: Packet, offset: number): Bitstream {
         return value;
     }
 
+    function readInteger(count: number): number {
+        let value = 0;
+        let remaining = count;
+        while (remaining > 0) {
+            const size = Math.min(BYTE_BITS, remaining);
+            value = combineBits(shiftSignedLeft(value, size), readBits(size));
+            remaining -= size;
+        }
+        return value;
+    }
+
     function nextBits(count: number): number {
-        if (count <= BYTE_BITS) {
-            return count === 0 ? 0 : readBits(count);
+        if (!Number.isSafeInteger(count) || count < 0 || count > INTEGER_BITS) {
+            throw new TheoraError('Bitstream can only read 0-32 bits at one time.', {});
         }
-        if (count <= LOOKAHEAD_BITS) {
-            return combineBits(shiftSignedLeft(readBits(BYTE_BITS), count - BYTE_BITS), readBits(count - BYTE_BITS));
+        if (count > remainingBits) {
+            throw new TheoraError('Bitstream: End of Stream', {});
         }
-        if (count <= THREE_BYTE_BITS) {
-            return combineBits(
-                combineBits(
-                    shiftSignedLeft(readBits(BYTE_BITS), count - LOOKAHEAD_BITS),
-                    shiftSignedLeft(readBits(BYTE_BITS), count - BYTE_BITS)
-                ),
-                readBits(count - LOOKAHEAD_BITS)
-            );
-        }
-        if (count <= INTEGER_BITS) {
-            return combineBits(
-                combineBits(
-                    combineBits(
-                        shiftSignedLeft(readBits(BYTE_BITS), count - THREE_BYTE_BITS),
-                        shiftSignedLeft(readBits(BYTE_BITS), count - LOOKAHEAD_BITS)
-                    ),
-                    shiftSignedLeft(readBits(BYTE_BITS), count - BYTE_BITS)
-                ),
-                readBits(count - THREE_BYTE_BITS)
-            );
-        }
-        throw new TheoraError('Bitstream can only read 0-32 bits at one time.', {});
+        const value = readInteger(count);
+        remainingBits -= count;
+        return value;
     }
 
     return {
         nextBits,
         nextUBits(count) {
-            return Math.abs(nextBits(count));
+            return shiftUnsignedRight(nextBits(count), 0);
         }
     };
 }
