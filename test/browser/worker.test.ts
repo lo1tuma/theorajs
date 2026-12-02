@@ -1,5 +1,5 @@
 import test from 'ava';
-import type { Page } from 'playwright';
+import type { Page, Worker as PlaywrightWorker } from 'playwright';
 import type { DecoderCommand } from '../../src/browser/messages/messages.ts';
 import { openBrowser } from './browser-session.ts';
 
@@ -9,18 +9,23 @@ async function sendCommands(page: Page, commands: readonly DecoderCommand[]): Pr
     );
 }
 
-async function initializeWorker(page: Page, url: string, fixture: string | null): Promise<void> {
+type WorkerSession = { readonly closed: Promise<PlaywrightWorker>; };
+
+async function initializeWorker(page: Page, url: string, fixture: string | null): Promise<WorkerSession> {
     await page.goto(`${url}/worker.html`);
+    const created = page.waitForEvent('worker', { timeout: 30_000 });
     await page.evaluate("new Worker('/observed-worker.js')");
+    const worker = await created;
     if (fixture !== null) {
         await sendCommands(page, [ { type: 'command', command: 'init', url: fixture } ]);
         await page.waitForFunction('window.report.width > 0');
     }
+    return { closed: worker.waitForEvent('close', { timeout: 30_000 }) };
 }
 
 test('worker transfers each frame buffer and closes after end of stream', async function (t) {
-    const { page, url, errors, closed } = await openBrowser(t);
-    await initializeWorker(page, url, '/prediction.ogv');
+    const { page, url, errors } = await openBrowser(t);
+    const { closed } = await initializeWorker(page, url, '/prediction.ogv');
     await sendCommands(page, [ { type: 'command', command: 'decode' } ]);
     await closed;
     await page.waitForFunction('window.report.closedActive === 0');
@@ -40,8 +45,8 @@ test('worker transfers each frame buffer and closes after end of stream', async 
 });
 
 test('worker keeps one decode timer and pauses it before acknowledging pause', async function (t) {
-    const { page, url, errors, closed } = await openBrowser(t);
-    await initializeWorker(page, url, '/fixture.ogg');
+    const { page, url, errors } = await openBrowser(t);
+    const { closed } = await initializeWorker(page, url, '/fixture.ogg');
     await sendCommands(page, [
         { type: 'command', command: 'decode' },
         { type: 'command', command: 'decode' },
@@ -74,8 +79,8 @@ const failures: readonly [string, readonly DecoderCommand[], string][] = [
 ];
 for (const [ name, commands, message ] of failures) {
     test(`worker reports ${name} and closes`, async function (t) {
-        const { page, url, errors, closed } = await openBrowser(t);
-        await initializeWorker(page, url, null);
+        const { page, url, errors } = await openBrowser(t);
+        const { closed } = await initializeWorker(page, url, null);
         await sendCommands(page, commands);
         await closed;
         await page.waitForFunction('window.report.closedActive === 0');
@@ -91,8 +96,8 @@ for (const [ name, commands, message ] of failures) {
 }
 
 test('worker reports a frame decoding failure and clears its timer before closing', async function (t) {
-    const { page, url, errors, closed } = await openBrowser(t);
-    await initializeWorker(page, url, '/corrupt.ogv');
+    const { page, url, errors } = await openBrowser(t);
+    const { closed } = await initializeWorker(page, url, '/corrupt.ogv');
     await sendCommands(page, [ { type: 'command', command: 'decode' } ]);
     await closed;
     await page.waitForFunction('window.report.errors.length === 1');

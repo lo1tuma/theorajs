@@ -94,7 +94,6 @@ type BrowserSession = {
     readonly page: Page;
     readonly url: string;
     readonly errors: readonly string[];
-    readonly closed: Promise<void>;
 };
 
 function observePage(page: Page, url: string): BrowserSession {
@@ -102,14 +101,7 @@ function observePage(page: Page, url: string): BrowserSession {
     page.on('pageerror', function (error) {
         errors.push(error.message);
     });
-    const closed = new Promise<void>(function (resolve) {
-        page.once('worker', function (worker) {
-            worker.once('close', function () {
-                resolve();
-            });
-        });
-    });
-    return { page, url, errors, closed };
+    return { page, url, errors };
 }
 
 export async function openBrowser(testContext: ExecutionContext): Promise<BrowserSession> {
