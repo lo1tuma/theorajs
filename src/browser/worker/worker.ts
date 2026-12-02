@@ -46,7 +46,7 @@ async function initialize(url: string): Promise<RGBRenderer> {
 
 function sendFrame(frame: Uint8Array<ArrayBuffer>): void {
     const reply: WorkerReply = { type: 'data', frame: frame.buffer };
-    postMessage(reply, [ frame.buffer ]);
+    postMessage(reply);
 }
 
 function complete(): void {
