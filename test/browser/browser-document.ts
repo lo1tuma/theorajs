@@ -104,7 +104,7 @@ export const playerDocument = `${observation}<script src="/player.js"
 export const VISUAL_FRAME_INDEX = 30;
 export const visualDocument = `${observation}<style>
 body { margin: 0; }
-canvas { display: block; }
+canvas { display: block; border: 1px solid red; }
 </style>
 <script>window.captureFrame = ${VISUAL_FRAME_INDEX};</script>
 <script src="/player.js" data-video-url="/trailer.ogg" data-worker-url="/observed-worker.js"></script>`;
