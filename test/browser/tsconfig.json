@@ -12,5 +12,10 @@
     },
     "include": [
         "./*.ts"
+    ],
+    "references": [
+        {
+            "path": "../../src/browser/messages"
+        }
     ]
 }
