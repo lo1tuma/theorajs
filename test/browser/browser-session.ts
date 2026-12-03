@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createFireAndForgetInvoker } from '@enormora/fire-and-forget';
 import { chromium, type BrowserContext, type Page } from 'playwright';
 import type { ExecutionContext } from 'ava';
-import { playerDocument, workerDocument, workerObserver } from './browser-document.ts';
+import { playerDocument, workerDocument, workerObserver, visualDocument } from './browser-document.ts';
 
 const OGG_SEGMENT_COUNT_OFFSET = 26;
 const OGG_PAGE_HEADER_LENGTH = 27;
@@ -14,6 +14,7 @@ const files = new Map([
     [ '/player.js', 'build/assets/player.js' ],
     [ '/worker.js', 'build/assets/worker.js' ],
     [ '/fixture.ogg', 'test/fixtures/320x240.ogg' ],
+    [ '/trailer.ogg', 'test/fixtures/trailer_400p.ogg' ],
     [ '/prediction.ogv', 'test/fixtures/prediction.ogv' ]
 ]);
 
@@ -27,6 +28,7 @@ async function corruptFrame(): Promise<Buffer> {
 
 const documents = new Map([
     [ '/', playerDocument ],
+    [ '/visual.html', visualDocument ],
     [ '/worker.html', workerDocument ],
     [ '/observed-worker.js', workerObserver ]
 ]);
@@ -94,20 +96,26 @@ type BrowserSession = {
     readonly page: Page;
     readonly url: string;
     readonly errors: readonly string[];
+    readonly browserVersion: string;
 };
 
-function observePage(page: Page, url: string): BrowserSession {
+function observePage(page: Page, url: string, browserVersion: string): BrowserSession {
     const errors: string[] = [];
     page.on('pageerror', function (error) {
         errors.push(error.message);
     });
-    return { page, url, errors };
+    return { page, url, errors, browserVersion };
 }
 
 export async function openBrowser(testContext: ExecutionContext): Promise<BrowserSession> {
     const url = await serveDemo(testContext);
-    const browser = await chromium.launch();
-    const context = await browser.newContext();
+    const browser = await chromium.launch({ args: [ '--force-color-profile=srgb' ] });
+    const context = await browser.newContext({
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
+        colorScheme: 'light',
+        reducedMotion: 'reduce'
+    });
     await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
     testContext.teardown(async function () {
         try {
@@ -118,5 +126,5 @@ export async function openBrowser(testContext: ExecutionContext): Promise<Browse
     });
     testContext.log(browser.version());
     const page = await context.newPage();
-    return observePage(page, url);
+    return observePage(page, url, browser.version());
 }

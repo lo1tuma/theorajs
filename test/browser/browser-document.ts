@@ -28,11 +28,12 @@ self.addEventListener('message', event => {
 `;
 
 const observation = `<div id="test"></div><div id="info"></div><script>
+window.captureFrame = null;
 window.report = {
     received: 0, drawn: 0, eos: false, width: 0, height: 0,
     errors: [], workerErrors: [], transfers: [], lengths: [], commands: [],
     closedActive: null, terminated: 0, unique: 0, stopped: 0, activeTimers: 0,
-    stopDrawn: null, stopTimers: null
+    stopDrawn: null, stopTimers: null, captureReady: null
 };
 const timers = new Set();
 const schedule = window.setInterval.bind(window);
@@ -79,7 +80,13 @@ window.Worker = class extends NativeWorker {
 const draw = CanvasRenderingContext2D.prototype.putImageData;
 CanvasRenderingContext2D.prototype.putImageData = function(...args) {
     report.drawn++;
-    return draw.apply(this, args);
+    const result = draw.apply(this, args);
+    if (window.captureFrame !== null && report.drawn === window.captureFrame + 1) {
+        for (const timer of timers) window.clearInterval(timer);
+        window.decoderWorker.terminate();
+        report.captureReady = window.captureFrame;
+    }
+    return result;
 };
 new MutationObserver(() => {
     if (document.querySelector('#info').textContent.startsWith('Elapsed time:')) {
@@ -93,3 +100,11 @@ new MutationObserver(() => {
 export const workerDocument = observation;
 export const playerDocument = `${observation}<script src="/player.js"
     data-video-url="/fixture.ogg" data-worker-url="/observed-worker.js"></script>`;
+
+export const VISUAL_FRAME_INDEX = 30;
+export const visualDocument = `${observation}<style>
+body { margin: 0; }
+canvas { display: block; }
+</style>
+<script>window.captureFrame = ${VISUAL_FRAME_INDEX};</script>
+<script src="/player.js" data-video-url="/trailer.ogg" data-worker-url="/observed-worker.js"></script>`;
