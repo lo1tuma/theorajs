@@ -21,6 +21,8 @@ jobs:
         timeout-minutes: 30
         permissions:
             contents: read
+        env:
+            BENCHMARK_BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -44,6 +46,21 @@ jobs:
               run: npm run test:artifacts
             - name: Coverage gates
               run: npm run test:coverage
+            - name: Check out benchmark baseline
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ env.BENCHMARK_BASE_REVISION }}
+                  path: target/benchmarks/base
+                  persist-credentials: false
+            - name: Retrieve baseline LFS fixtures
+              working-directory: target/benchmarks/base
+              run: git lfs pull
+            - name: Build benchmark baseline with the same toolchain
+              run: |
+                  ln -s "$GITHUB_WORKSPACE/node_modules" target/benchmarks/base/node_modules
+                  node node_modules/typescript/bin/tsc --build target/benchmarks/base/tsconfig.json --force
+            - name: Decoding benchmark comparison
+              run: npm run test:bench -- target/benchmarks/base "$BENCHMARK_BASE_REVISION" "$GITHUB_SHA"
             - name: Retain failure diagnostics
               if: failure()
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -62,6 +79,8 @@ jobs:
                       target/mutation/byte-stream.json
                       target/coverage/runtime/coverage-summary.json
                       target/coverage/runtime/lcov.info
+                      target/benchmarks/decoding.json
+                      target/benchmarks/assessment.json
                   retention-days: 7
                   if-no-files-found: ignore
 
