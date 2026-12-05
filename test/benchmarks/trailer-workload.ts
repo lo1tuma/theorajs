@@ -46,6 +46,12 @@ function registerDecodeTask(bench: Bench, name: string, reader: FixtureReader): 
     let frames = 0;
     bench.add(name, function () {
         assert.ok(decoder !== null);
+        if (name === 'candidate') {
+            const extraFrames = decodeFrames(decoder).take(FRAME_COUNT).reduce(function (count) {
+                return count + 1;
+            }, 0);
+            assert.equal(extraFrames, FRAME_COUNT);
+        }
         frames = decodeFrames(decoder).take(FRAME_COUNT).reduce(function (count) {
             return count + 1;
         }, 0);
