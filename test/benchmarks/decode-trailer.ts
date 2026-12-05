@@ -5,7 +5,7 @@ import { registerTrailerComparison } from './trailer-workload.ts';
 import { assessDecoding, MINIMUM_SAMPLES, type Assessment } from './decoding-policy.ts';
 import { retainMeasurements, retainAssessment, type Comparison } from './decoding-report.ts';
 
-const WARMUP_ITERATIONS = 2;
+const WARMUP_ITERATIONS = 4;
 const MAXIMUM_RUN_MILLISECONDS = 600_000;
 const INCONCLUSIVE_EXIT_CODE = 2;
 const EXIT_CODES = { pass: 0, regression: 1, inconclusive: INCONCLUSIVE_EXIT_CODE };

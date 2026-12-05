@@ -1,6 +1,6 @@
 import type { Statistics } from 'tinybench';
 
-export const MINIMUM_SAMPLES = 7;
+export const MINIMUM_SAMPLES = 21;
 export const MAXIMUM_RELATIVE_ERROR = 5;
 export const MAXIMUM_CONTROL_RATIO = 1.05;
 export const REGRESSION_RATIO = 1.1;
@@ -22,7 +22,7 @@ export function assessDecoding(before: Latency, candidate: Latency, after: Laten
     if (![ before, candidate, after ].every(isMeasurementReliable)) {
         return {
             status: 'inconclusive',
-            reason: 'Require seven valid samples per task and relative error at most 5%.'
+            reason: `Require at least ${MINIMUM_SAMPLES} valid samples per task and relative error at most 5%.`
         };
     }
     if (Math.max(before.mean, after.mean) > Math.min(before.mean, after.mean) * MAXIMUM_CONTROL_RATIO) {

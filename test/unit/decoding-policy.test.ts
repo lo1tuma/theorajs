@@ -1,7 +1,7 @@
 import test from 'ava';
 import { assessDecoding, type Latency } from '../benchmarks/decoding-policy.ts';
 
-const baseline: Latency = { mean: 100, moe: 1, rme: 1, samplesCount: 7 };
+const baseline: Latency = { mean: 100, moe: 1, rme: 1, samplesCount: 21 };
 
 test('accepts unchanged and faster decoding within stable controls', function (t) {
     t.is(assessDecoding(baseline, baseline, baseline).status, 'pass');
@@ -34,8 +34,8 @@ const unreliable = [
     { ...baseline, moe: Number.POSITIVE_INFINITY },
     { ...baseline, rme: -1 },
     { ...baseline, rme: 6 },
-    { ...baseline, samplesCount: 6 },
-    { ...baseline, samplesCount: 7.5 }
+    { ...baseline, samplesCount: 20 },
+    { ...baseline, samplesCount: 21.5 }
 ];
 for (const [ index, measurement ] of unreliable.entries()) {
     test(`rejects unreliable measurement ${index} in every task position`, function (t) {

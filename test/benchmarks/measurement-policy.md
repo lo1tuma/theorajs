@@ -10,12 +10,11 @@ Each operation creates a fresh decoder before timing. The measured work is
 frame decoding, lazy Ogg page/packet reads, and frame iteration/counting.
 File I/O, initial stream discovery, header initialization and RGB conversion
 are outside timing. Every warmup and measured iteration must yield all 60
-frames at 720x400 in 4:2:0 format. A full local 813-frame decode took 77.6 seconds;
-the bounded prefix makes repeated sampling practical. Full-clip timing remains
+frames at 720x400 in 4:2:0 format. The bounded prefix makes repeated sampling practical. Full-clip timing remains
 an additional workload to establish.
 
 Tinybench runs baseline, candidate, then the unchanged baseline again, serially.
-Each task has two warmup iterations and seven measured iterations, retaining all
+Each task has four warmup iterations and 21 measured iterations, retaining all
 samples. Latencies are milliseconds per 60 frames; native throughput is operations
 per second. The three tasks share the fixture, runtime and measurement strategy.
 CI builds the base checkout with the candidate's locked compiler and dependencies.
@@ -28,9 +27,11 @@ Otherwise the result passes (exit 0). The additional 10% is a practical allowanc
 not a statistical confidence level. Small changes remain visible in raw results
 without being classified as regressions. `assessment.json` records the decision.
 
-This policy must be checked against unchanged-code CI measurements before
-acceptance. The local calibration already rejected substantial host drift;
-it does not establish a stable reference. The required `Node checks` job retains
+The first unchanged-code CI trial used two warmups and seven samples. Its
+baseline controls differed by 1.3%, but candidate relative error reached 6.14%.
+Four warmups and 21 samples improve precision without relaxing the 5% cap.
+The local calibration also rejected substantial host drift; it does not establish
+a stable reference. The required `Node checks` job retains
 both reports for seven days, including inconclusive runs. A noisy result requires
 re-establishing stable measurement conditions, not raising the allowance.
 
