@@ -1,6 +1,6 @@
 # Trailer decoding measurement
 
-`npm run test:bench -- <built-baseline-checkout> <baseline-sha> <candidate-sha>`
+`npm run test:bench:decode -- <built-baseline-checkout> <baseline-sha> <candidate-sha>`
 compares the first 60 frames of `test/fixtures/trailer_400p.ogg` with the base
 revision in the same Node process. The fixture SHA-256, frame range, geometry,
 revisions, Node/V8 versions, CPU models, OS and available processors accompany
@@ -53,7 +53,8 @@ CI prepares it automatically. Do not compare reports from different machines or
 runtimes as though they shared an absolute timing budget. CI compares each change
 with its base revision; a fixed-reference cumulative gate remains follow-up work.
 
-The RGB conversion workload remains available through
+The historical `npm run test:bench` entry point remains available.
+The RGB conversion workload is also available through
 `npm run test:bench:conversion` with its existing budget. It still needs its own
 measured policy. End-to-end, memory/allocation and browser-worker workloads remain
 separate follow-up measurements. No decoder optimization is part of this change.
