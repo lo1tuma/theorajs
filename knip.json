@@ -1,0 +1,19 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "entry": [
+        "src/browser/dom/entryPoint.ts!",
+        "src/browser/worker/worker.ts!",
+        "src/lib/stream/byteStream.ts!",
+        "src/lib/ogg/transportStream.ts!",
+        "src/lib/theora/decoder.ts!",
+        "src/lib/theora/headers/protocol.ts!",
+        "test/**/*.test.ts",
+        "test/**/*.bench.ts",
+        "overkill.config.js"
+    ],
+    "project": [
+        "src/**/*.ts!",
+        "test/**/*.ts",
+        "*.config.js"
+    ]
+}
