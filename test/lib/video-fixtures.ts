@@ -34,7 +34,7 @@ export async function readVideoFixture(file: string): Promise<Decoder> {
     return createDecoder(requireTheoraStream(await readOggFile(file)));
 }
 
-function* decodedFrames(decoder: Decoder): Generator<Frame, void, unknown> {
+export function* decodeFrames(decoder: Decoder): Generator<Frame, void, unknown> {
     for (let frame = decoder.nextFrame(); frame !== false; frame = decoder.nextFrame()) {
         yield frame;
     }
@@ -47,7 +47,7 @@ function* renderedFrames(renderer: RGBRenderer): Generator<Uint8Array<ArrayBuffe
 }
 
 export function decodeAllFrames(bytes: ByteStream): number {
-    return decodedFrames(createDecoder(requireTheoraStream(bytes))).reduce(function (count) {
+    return decodeFrames(createDecoder(requireTheoraStream(bytes))).reduce(function (count) {
         return count + 1;
     }, 0);
 }
@@ -62,7 +62,7 @@ export function decodeAndConvertAllFrames(bytes: ByteStream): number {
 
 export async function forAllDecodedFrames(bytes: ByteStream, callback: FrameCallback): Promise<void> {
     const decoder = createDecoder(requireTheoraStream(bytes));
-    await Array.fromAsync(decodedFrames(decoder), async function (frame) {
+    await Array.fromAsync(decodeFrames(decoder), async function (frame) {
         return callback(frame, decoder);
     });
 }
