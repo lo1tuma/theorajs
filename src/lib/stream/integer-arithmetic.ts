@@ -1,3 +1,5 @@
+import { createByteStream, type ByteStream } from './byteStream.ts';
+
 export function shiftSignedLeft(value: number, distance: number): number {
     // eslint-disable-next-line no-bitwise -- Huffman codes and fixed-point coefficients require signed 32-bit shifts.
     return value << distance;
@@ -25,4 +27,10 @@ export function combineBits(left: number, right: number): number {
 export function maskBits(value: number, mask: number): number {
     // eslint-disable-next-line no-bitwise -- Keep only the specified protocol bits.
     return value & mask;
+}
+
+export function createSingleByteStream(value: number): ByteStream {
+    const stream = createByteStream();
+    stream.setData(Uint8Array.of(value).buffer);
+    return stream;
 }
