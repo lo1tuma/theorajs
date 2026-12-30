@@ -14,10 +14,10 @@ git lfs install
 git lfs pull
 git lfs fsck
 npm ci
-npm run build
-npm run lint
-npm run test:unit
-npm run test:integration
+npx just build
+npx just lint
+npx just test-unit
+npx just test-integration
 ```
 
 TypeScript compiles the source before Rspack bundles the emitted JavaScript.
@@ -28,11 +28,11 @@ Serve them over HTTP with the video fixture and a container whose id is `test`:
 <script src="/player.js" data-video-url="/video.ogg" data-worker-url="/worker.js"></script>
 ```
 
-`npm run test:bench` runs the historical CPU-frequency-based benchmarks.
+`npx just test-bench` runs the historical CPU-frequency-based benchmarks.
 Their thresholds are host-dependent and are separate from correctness checks.
-`npm test` runs lint, unit tests, independent-reference tests, and integration tests.
+`npx just test` runs unit tests, independent-reference tests, and integration tests.
 The independent-reference family runs on pinned Overkill. Other families retain
-AVA. `npm run test:reference` runs the migrated family through the Overkill CLI
+AVA. `npx just test-reference` runs the migrated family through the Overkill CLI
 with its standard reporting.
 
 Overkill stores generated state in `target/.overkill`.
@@ -40,9 +40,9 @@ Overkill stores generated state in `target/.overkill`.
 Development artifacts are checked separately:
 
 ```sh
-npm run test:artifacts
-npm run install:browser
-npm run test:browser
+npx just test-artifacts
+npx just install-browser
+npx just test-browser
 ```
 
 Artifact checks run a standalone Node decoder consumer and compile against

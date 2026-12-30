@@ -37,15 +37,17 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Verify LFS fixtures
-              run: npm run verify:lfs
+              run: npx just verify-lfs
             - name: Byte stream mutation gate
-              run: npm run test:mutation
+              run: npx just test-mutation
+            - name: Static analysis
+              run: npx just lint
             - name: Correctness checks
-              run: npm test
+              run: npx just test
             - name: Development artifacts
-              run: npm run test:artifacts
+              run: npx just test-artifacts
             - name: Coverage gates
-              run: npm run test:coverage
+              run: npx just test-coverage
             - name: Check out benchmark baseline
               uses: actions/checkout@v7.0.1
               with:
@@ -60,7 +62,7 @@ jobs:
                   ln -s "$GITHUB_WORKSPACE/node_modules" target/benchmarks/base/node_modules
                   node node_modules/typescript/bin/tsc --build target/benchmarks/base/tsconfig.json --force
             - name: Decoding benchmark comparison
-              run: npm run test:bench:decode -- target/benchmarks/base "$BENCHMARK_BASE_REVISION" "$GITHUB_SHA"
+              run: npx just test-bench-decode target/benchmarks/base "$BENCHMARK_BASE_REVISION" "$GITHUB_SHA"
             - name: Retain failure diagnostics
               if: failure()
               uses: actions/upload-artifact@v7.0.2
@@ -104,11 +106,11 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Verify LFS fixtures
-              run: npm run verify:lfs
+              run: npx just verify-lfs
             - name: Install Chromium
-              run: npm run install:browser -- --with-deps
+              run: npx just install-browser --with-deps
             - name: Browser smoke tests
-              run: npm run test:browser
+              run: npx just test-browser
             - name: Retain browser failure traces
               if: failure()
               uses: actions/upload-artifact@v7.0.2
