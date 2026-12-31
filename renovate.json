@@ -1,0 +1,17 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": [
+        "github>enormora/renovate-config#2.1.0",
+        "github>enormora/renovate-config:renovate-automerge#2.1.0"
+    ],
+    "constraints": {
+        "ghActionsLock": "v0.4.1"
+    },
+    "packageRules": [
+        {
+            "matchManagers": ["github-actions"],
+            "matchDepTypes": ["action"],
+            "pinDigests": false
+        }
+    ]
+}
