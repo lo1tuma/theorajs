@@ -24,11 +24,11 @@ jobs:
         env:
             BENCHMARK_BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Use pinned Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@v7.1.0
               with:
                   node-version-file: package.json
                   package-manager-cache: false
@@ -37,17 +37,19 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Verify LFS fixtures
-              run: npm run verify:lfs
+              run: npx just verify-lfs
             - name: Byte stream mutation gate
-              run: npm run test:mutation
+              run: npx just test-mutation
+            - name: Static analysis
+              run: npx just lint
             - name: Correctness checks
-              run: npm test
+              run: npx just test
             - name: Development artifacts
-              run: npm run test:artifacts
+              run: npx just test-artifacts
             - name: Coverage gates
-              run: npm run test:coverage
+              run: npx just test-coverage
             - name: Check out benchmark baseline
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              uses: actions/checkout@v7.0.1
               with:
                   ref: ${{ env.BENCHMARK_BASE_REVISION }}
                   path: target/benchmarks/base
@@ -60,10 +62,10 @@ jobs:
                   ln -s "$GITHUB_WORKSPACE/node_modules" target/benchmarks/base/node_modules
                   node node_modules/typescript/bin/tsc --build target/benchmarks/base/tsconfig.json --force
             - name: Decoding benchmark comparison
-              run: npm run test:bench:decode -- target/benchmarks/base "$BENCHMARK_BASE_REVISION" "$GITHUB_SHA"
+              run: npx just test-bench-decode target/benchmarks/base "$BENCHMARK_BASE_REVISION" "$GITHUB_SHA"
             - name: Retain failure diagnostics
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: node-failure
                   path: build/test-output/integration/*.png
@@ -72,7 +74,7 @@ jobs:
 
             - name: Retain quality reports
               if: always()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: node-quality
                   path: |
@@ -91,11 +93,11 @@ jobs:
         permissions:
             contents: read
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
             - name: Use pinned Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@v7.1.0
               with:
                   node-version-file: package.json
                   package-manager-cache: false
@@ -104,14 +106,14 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Verify LFS fixtures
-              run: npm run verify:lfs
+              run: npx just verify-lfs
             - name: Install Chromium
-              run: npm run install:browser -- --with-deps
+              run: npx just install-browser --with-deps
             - name: Browser smoke tests
-              run: npm run test:browser
+              run: npx just test-browser
             - name: Retain browser failure traces
               if: failure()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: chromium-failure
                   path: target/browser-failures/**/*.zip
@@ -119,7 +121,7 @@ jobs:
                   if-no-files-found: ignore
             - name: Retain canvas comparisons
               if: always()
-              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              uses: actions/upload-artifact@v7.0.2
               with:
                   name: chromium-visual
                   path: target/browser-visual
@@ -133,13 +135,20 @@ jobs:
         permissions:
             contents: read
         steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: actions/checkout@v7.0.1
               with:
                   persist-credentials: false
+            - name: Install Actions lockfile verifier
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh extension install github/gh-actions-lock --pin v0.4.1
+            - name: Verify Actions lockfile
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh actions-lock --verify
             - name: Run zizmor
-              uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+              uses: zizmorcore/zizmor-action@v0.9.2
               with:
-                  version: 1.26.1
                   persona: pedantic
                   min-severity: informational
                   min-confidence: low

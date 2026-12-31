@@ -15,5 +15,12 @@
         "src/**/*.ts!",
         "test/**/*.ts",
         "*.config.js"
+    ],
+    "ignoreDependencies": [
+        "@rspack/cli",
+        "@rspack/core",
+        "@stryker-mutator/core",
+        "c8",
+        "dependency-cruiser"
     ]
 }
